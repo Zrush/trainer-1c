@@ -5,9 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тренажёр 1С</title>
 <meta name="claude:search" content="Кликабельный прототип мобильного тренажёра по 1С: выбор раздела, вопросы с вариантами ответа, начисление очков за верные ответы и повторные прохождения, рейтинг участников. Светлая тема с жёлтыми и зелёными акцентами. Демо-вопросы и демо-данные. Похож на приложения для заучивания с геймификацией.">
-<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Тренажёр 1С">
@@ -137,7 +135,6 @@ h2{font-size:16px}
   var KEY='trainer1c_v1';
   var FN='https://nocjiaylgelbyrkeiysr.supabase.co/functions/v1/api';
   var TG=window.Telegram&&window.Telegram.WebApp,INIT=(TG&&TG.initData)||'';
-  try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0&&!INIT)navigator.serviceWorker.register('sw.js')}catch(e){}
   try{if(TG){TG.ready();TG.expand();try{TG.setHeaderColor('#ffffff')}catch(e){}}}catch(e){}
   var d=function(n){var x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
   var TODAY=d(0), YESTERDAY=d(1);
@@ -160,8 +157,7 @@ h2{font-size:16px}
   try{var raw=localStorage.getItem(KEY);if(raw){S=Object.assign(fresh(),JSON.parse(raw))}}catch(e){}
   if(TU&&S.uid&&S.uid!==TU.id){S=fresh()}
   if(TU)S.uid=TU.id;
-  if(!INIT&&S.nick)ME=S.nick;
-  function needWelcome(){return !INIT&&!S.nick}
+  function needWelcome(){return !INIT}
   if(S.energyDay!==TODAY){S.energy=RULES_POOL();S.energyDay=TODAY}
   function RULES_POOL(){return 100}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedSync()}
@@ -242,7 +238,7 @@ h2{font-size:16px}
   }
 
   function viewWelcome(){
-    return '<div class="stack" style="min-height:80vh;justify-content:center;gap:16px"><div class="avatar" style="width:72px;height:72px;font-size:30px">1С</div><div><h1>Тренажёр 1С</h1><p class="muted" style="margin:6px 0 0">Придумайте ник, под которым вас будут видеть. Пин-код не нужен.</p></div><input id="welnick" maxlength="24" autocomplete="off" placeholder="Ваш ник" style="font:inherit;font-size:18px;padding:14px;border:1px solid #ddd;border-radius:14px"><button class="btn" data-act="welcome">Начать</button><p class="muted" style="margin:0;font-size:13px">Прогресс хранится на этом телефоне.</p></div>';
+    return '<div class="stack" style="min-height:80vh;justify-content:center;gap:16px;text-align:center"><div class="avatar" style="width:72px;height:72px;font-size:30px;margin:0 auto">1С</div><div><h1>Тренажёр 1С</h1><p class="muted" style="margin:6px 0 0">Тренажёр открывается через Telegram: так он узнаёт вас и сохраняет прогресс и рейтинг.</p></div><a class="btn" href="https://t.me/Bot2229Bot" style="text-decoration:none;text-align:center">Открыть в Telegram</a></div>';
   }
 
   function viewHome(){
@@ -377,7 +373,6 @@ h2{font-size:16px}
   document.addEventListener('click',function(e){
     var el=e.target.closest('[data-act]');if(!el)return;
     var act=el.dataset.act,id=el.dataset.id;
-    if(act==='welcome'){var w=((document.getElementById('welnick')||{}).value||'').trim();if(w.length<2){var wi=document.getElementById('welnick');if(wi){wi.style.borderColor='#D64545';wi.placeholder='Минимум 2 символа'}return}S.nick=w;ME=w;save();render();return}
     if(act==='tab'){tab=id;screen='tab';render();view.scrollTop=0}
     else if(act==='start')startRound(id);
     else if(act==='pick')pick(+id);
