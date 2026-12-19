@@ -158,6 +158,8 @@ h2{font-size:16px}
   if(TU&&S.uid&&S.uid!==TU.id){S=fresh()}
   if(TU)S.uid=TU.id;
   function needWelcome(){return !INIT}
+  var ADMIN=!!(TU&&TU.username==='metalgoblin'),THEORY=null,theoryTopic=null;
+  if(ADMIN){fetch('theory_s01.json?v='+Date.now()).then(function(r){return r.json()}).then(function(j){THEORY=j;if(tab==='theory'&&screen==='tab')render()}).catch(function(){})}
   if(S.energyDay!==TODAY){S.energy=RULES_POOL();S.energyDay=TODAY}
   function RULES_POOL(){return 100}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedSync()}
@@ -222,6 +224,7 @@ h2{font-size:16px}
     home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
     grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
     cup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg>',
+    book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg>',
     x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
     ok:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1F9D55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
@@ -232,7 +235,9 @@ h2{font-size:16px}
   var tab='home',round=null,screen='tab';
 
   function renderTabs(){
-    var items=[['home','Главная',IC.home],['topics','Разделы',IC.grid],['board','Рейтинг',IC.cup]];
+    var items=[['home','Главная',IC.home],['topics','Разделы',IC.grid]];
+    if(ADMIN)items.push(['theory','Теория',IC.book]);
+    items.push(['board','Рейтинг',IC.cup]);
     tabs.className=screen==='tab'?'':'hidden';
     tabs.innerHTML=items.map(function(i){return '<button class="tab" data-act="tab" data-id="'+i[0]+'"'+(tab===i[0]?' aria-current="page"':'')+'>'+i[2]+'<span>'+i[1]+'</span></button>'}).join('');
   }
@@ -253,6 +258,24 @@ h2{font-size:16px}
       (errs?'<div class="card err stack" style="gap:10px"><div><h2>Работа над ошибками</h2><p class="muted" style="margin:6px 0 0;font-size:14px">'+pl(errs,['вопрос','вопроса','вопросов'])+', в которых вы ошибались. За верный ответ +'+RULES.fix+' очков сверху.</p></div><button class="btn light" data-act="start" data-id="errors">Исправить ошибки</button></div>':'')+
       '<div class="card"><h2>Как начисляются очки</h2><div class="lines" style="margin-top:8px;font-size:15px"><div><span>Верный ответ, пока есть энергия</span><b>+'+RULES.correct+'</b></div><div><span>Верно после ошибки, пока есть энергия</span><b>+'+RULES.fix+'</b></div><div><span>Раунд без ошибок, если начат с энергией</span><b>+'+RULES.perfect+'</b></div><div><span>Первый раунд за день</span><b>+'+RULES.daily+'</b></div><div><span>Верный ответ без энергии</span><b>+'+RULES.low+'</b></div></div><p class="muted" style="margin:8px 0 0;font-size:13px">За один вопрос очки идут не больше '+RULES.capPerDay+' раз в сутки.</p></div>'+
     '</div>';
+  }
+
+  function viewTheory(){
+    if(!THEORY)return '<div class="stack"><h1>Теория</h1><p class="muted">Загрузка…</p></div>';
+    if(theoryTopic){
+      var t=TOPIC_BY_ID[theoryTopic],items=THEORY[theoryTopic]||[];
+      return '<div class="stack"><button class="btn light" data-act="theoryback">← Все темы</button><h1>'+esc(t.title)+'</h1><p class="muted" style="margin:0;font-size:14px">Короткий конспект: нажмите на вопрос, чтобы увидеть ответ. Сначала попробуйте ответить вслух.</p>'+
+        items.map(function(it,i){return '<details class="card" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600;list-style:none">'+(i+1)+'. '+esc(it.q)+'</summary><p style="margin:10px 0 0;line-height:1.5">'+esc(it.a)+'</p></details>'}).join('')+
+        '<button class="btn" data-act="start" data-id="'+t.id+'">Проверить себя вопросами</button></div>';
+    }
+    var h='<div class="stack"><h1>Теория</h1><p class="muted" style="margin:0;font-size:14px">Видно только вам. Конспекты по темам раздела 01.</p>';
+    SECTIONS.forEach(function(sec){
+      if(sec.soon)return;
+      h+='<div class="card"><h2>'+esc(sec.title)+'</h2><div style="margin-top:6px">';
+      sec.topics.forEach(function(t){var n=(THEORY[t.id]||[]).length;if(!n)return;h+='<button class="topic" data-act="theory" data-id="'+t.id+'"><div class="grow"><div class="name">'+esc(t.title)+'</div><div class="muted" style="font-size:14px">'+pl(n,['пункт','пункта','пунктов'])+'</div></div><span class="play">'+IC.play+'</span></button>'});
+      h+='</div></div>';
+    });
+    return h+'</div>';
   }
 
   function viewTopics(){
@@ -366,14 +389,16 @@ h2{font-size:16px}
     if(needWelcome()){tabs.className='hidden';view.innerHTML=viewWelcome();return}
     if(screen==='quiz')h=viewQuiz();
     else if(screen==='result')h=viewResult();
-    else h=tab==='home'?viewHome():tab==='topics'?viewTopics():viewBoard();
+    else h=tab==='home'?viewHome():tab==='topics'?viewTopics():(tab==='theory'&&ADMIN)?viewTheory():viewBoard();
     view.innerHTML=h;renderTabs();
   }
 
   document.addEventListener('click',function(e){
     var el=e.target.closest('[data-act]');if(!el)return;
     var act=el.dataset.act,id=el.dataset.id;
-    if(act==='tab'){tab=id;screen='tab';render();view.scrollTop=0}
+    if(act==='theory'){theoryTopic=id;render();view.scrollTop=0;return}
+    if(act==='theoryback'){theoryTopic=null;render();view.scrollTop=0;return}
+    if(act==='tab'){theoryTopic=null;tab=id;screen='tab';render();view.scrollTop=0}
     else if(act==='start')startRound(id);
     else if(act==='pick')pick(+id);
     else if(act==='next')next();
