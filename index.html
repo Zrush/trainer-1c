@@ -12,7 +12,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: один мобильный экран 430px по центру, жёлтый акцент только на главном действии, зелёный только для верных ответов */
 :root{
@@ -41,16 +41,17 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #app{height:100%;max-width:430px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
 @media (min-width:500px){#app{height:min(100%,880px);margin-top:max(0px,calc((100% - 880px)/2));border-radius:28px;box-shadow:0 20px 60px rgba(107,80,0,.18)}}
 #demo-note{font-size:12px;background:var(--ink);color:#fff;text-align:center;padding:6px 12px}
-#view{flex:1;overflow-y:auto;padding:20px 16px 24px;scroll-behavior:smooth}
+#view{flex:1;overflow-y:auto;padding:20px 16px 28px;scroll-behavior:smooth}
 #tabs{display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 #tabs.hidden{display:none}
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:500;border-radius:14px}
 .tab svg{width:24px;height:24px}
 .tab[aria-current="page"]{color:var(--ink);background:var(--soft)}
 .tab[aria-current="page"] svg{color:var(--yellow-deep)}
-h1,h2,h3{font-family:var(--display);margin:0;line-height:1.2;text-wrap:balance}
-h1{font-size:22px}
-h2{font-size:16px}
+h1,h2,h3{font-family:var(--body);font-weight:700;margin:0;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:26px}
+h2{font-size:18px}
+.cta h1{font-family:var(--display);font-size:24px;font-weight:700;letter-spacing:0}
 .muted{color:var(--muted)}
 .row{display:flex;align-items:center;gap:12px}
 .between{justify-content:space-between}
@@ -59,10 +60,10 @@ h2{font-size:16px}
 .stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
 .stat{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--bg)}
 .stat b{display:block;font-family:var(--display);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
-.stat span{font-size:12px;color:var(--muted)}
+.stat span{display:block;margin-top:4px;font-size:12px;line-height:1.25;color:var(--muted)}
 .stat.main{background:var(--soft);border-color:#F4E7A6}
 .cta{display:flex;flex-direction:column;gap:12px;background:var(--yellow);border-radius:24px;padding:20px;color:var(--ink)}
-.cta p{margin:0;font-size:14px;color:var(--yellow-ink)}
+.cta p{margin:0;font-size:15px;line-height:1.45;color:var(--yellow-ink)}
 .btn{border:0;border-radius:16px;padding:14px 18px;font-weight:600;background:var(--ink);color:#fff;text-align:center;transition:transform .12s ease}
 .btn:active{transform:scale(.98)}
 .btn.light{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -89,20 +90,20 @@ h2{font-size:16px}
 .segs i.bad{background:var(--red)}
 .segs i.now{background:var(--yellow-deep)}
 .count{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
-.q{font-family:var(--display);font-size:19px;line-height:1.3;margin:6px 0 20px}
+.q{font-family:var(--body);font-weight:600;font-size:21px;line-height:1.35;letter-spacing:-.005em;margin:6px 0 22px}
 .opts{display:flex;flex-direction:column;gap:10px}
-.opt{text-align:left;border:2px solid var(--line);background:#fff;border-radius:18px;padding:14px 16px;font-weight:500;transition:border-color .15s,background .15s,transform .12s}
+.opt{text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px;font-size:16px;line-height:1.4;font-weight:500;transition:border-color .15s,background .15s,transform .12s}
 .opt:not(:disabled):hover{border-color:var(--yellow-deep)}
 .opt:not(:disabled):active{transform:scale(.99)}
 .opt:disabled{cursor:default}
 .opt.right{border-color:var(--green);background:var(--green-soft)}
 .opt.wrong{border-color:var(--red);background:var(--red-soft)}
-.opt.dim{opacity:.55}
+.opt.dim{opacity:.65}
 .fb{margin-top:16px;border-radius:18px;padding:14px 16px;animation:rise .25s ease}
 .fb.ok{background:var(--green-soft)}
 .fb.bad{background:var(--red-soft)}
 .fb b{display:flex;align-items:center;gap:8px}
-.fb p{margin:6px 0 0;font-size:15px}
+.fb p{margin:6px 0 0;font-size:15px;line-height:1.5}
 .pts{display:inline-block;background:var(--green);color:#fff;border-radius:99px;padding:1px 10px;font-size:13px;font-variant-numeric:tabular-nums}
 .pts.zero{background:var(--muted)}
 .pts.low{background:var(--yellow);color:var(--ink)}
@@ -254,7 +255,7 @@ h2{font-size:16px}
       '<div class="row between"><div class="row"><div class="avatar">'+esc(ME[0]||'?')+'</div><div><div class="muted" style="font-size:13px">Добро пожаловать</div><h2>Привет, '+esc(ME)+'</h2></div></div></div>'+
       '<div class="stats"><div class="stat main"><b>'+S.points+'</b><span>очков</span></div><div class="stat"><b>'+S.streak+'</b><span>'+pl(S.streak,['день','дня','дней']).replace(/^\d+ /,'')+' подряд</span></div><div class="stat"><b>#'+myRank()+'</b><span>в рейтинге</span></div></div>'+
       '<div class="card"><div class="row between"><h2>Энергия дня</h2><b style="font-family:var(--display);font-variant-numeric:tabular-nums">'+S.energy+'/'+RULES.pool+'</b></div><div class="bar" style="height:10px"><i style="width:'+Math.round(S.energy/RULES.pool*100)+'%;background:var(--yellow-deep)"></i></div><p class="muted" style="margin:8px 0 0;font-size:14px">'+(S.energy>0?'Пока энергия есть, верные ответы дают по '+RULES.correct+' очков. Завтра она восстановится полностью.':'Энергия на сегодня закончилась. Верные ответы дают по '+RULES.low+' очка, зато без ограничений.')+'</p></div>'+
-      '<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов, оценка и разбор по темам</div></div><span class="play">'+IC.play+'</span></button>'+
+      '<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов по всем темам</div></div><span class="play">'+IC.play+'</span></button>'+
       '<div class="cta"><h1>Повторить всё</h1><p>10 случайных вопросов по всем разделам. Чем чаще повторяете, тем крепче помните и выше в рейтинге.</p><button class="btn" data-act="start" data-id="all">Начать раунд</button></div>'+
       (errs?'<div class="card err stack" style="gap:10px"><div><h2>Работа над ошибками</h2><p class="muted" style="margin:6px 0 0;font-size:14px">'+pl(errs,['вопрос','вопроса','вопросов'])+', в которых вы ошибались. За верный ответ +'+RULES.fix+' очков сверху.</p></div><button class="btn light" data-act="start" data-id="errors">Исправить ошибки</button></div>':'')+
       '<div class="card"><h2>Как начисляются очки</h2><div class="lines" style="margin-top:8px;font-size:15px"><div><span>Верный ответ, пока есть энергия</span><b>+'+RULES.correct+'</b></div><div><span>Верно после ошибки, пока есть энергия</span><b>+'+RULES.fix+'</b></div><div><span>Раунд без ошибок, если начат с энергией</span><b>+'+RULES.perfect+'</b></div><div><span>Первый раунд за день</span><b>+'+RULES.daily+'</b></div><div><span>Верный ответ без энергии</span><b>+'+RULES.low+'</b></div></div><p class="muted" style="margin:8px 0 0;font-size:13px">За один вопрос очки идут не больше '+RULES.capPerDay+' раз в сутки.</p></div>'+
@@ -265,7 +266,7 @@ h2{font-size:16px}
     if(!THEORY)return '<div class="stack"><h1>Теория</h1><p class="muted">Загрузка…</p></div>';
     if(theoryTopic){
       var t=TOPIC_BY_ID[theoryTopic],items=THEORY[theoryTopic]||[];
-      return '<div class="stack"><button class="btn light" data-act="theoryback">← Все темы</button><h1>'+esc(t.title)+'</h1><p class="muted" style="margin:0;font-size:14px">Короткий конспект: нажмите на вопрос, чтобы увидеть ответ. Сначала попробуйте ответить вслух.</p>'+
+      return '<div class="stack"><button data-act="theoryback" style="align-self:flex-start;border:0;background:none;padding:4px 0;font-weight:600;color:var(--muted)">← Все темы</button><h1>'+esc(t.title)+'</h1><p class="muted" style="margin:0;font-size:14px">Короткий конспект: нажмите на вопрос, чтобы увидеть ответ. Сначала попробуйте ответить вслух.</p>'+
         items.map(function(it,i){return '<details class="card" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600;list-style:none">'+(i+1)+'. '+esc(it.q)+'</summary><p style="margin:10px 0 0;line-height:1.5">'+esc(it.a)+'</p></details>'}).join('')+
         '<button class="btn" data-act="start" data-id="'+t.id+'">Проверить себя вопросами</button></div>';
     }
@@ -281,14 +282,14 @@ h2{font-size:16px}
 
   function viewTopics(){
     var h='<div class="stack"><h1>Разделы</h1>';
-    h+='<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов по всем темам, слабые места чаще</div></div><span class="play">'+IC.play+'</span></button>';
+    h+='<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов по всем темам</div></div><span class="play">'+IC.play+'</span></button>';
     h+='<button class="topic card all" data-act="start" data-id="all"><div class="grow"><div class="name">Все разделы сразу</div><div class="muted" style="font-size:14px">10 случайных из '+ALLQ.length+' вопросов</div></div><span class="play">'+IC.play+'</span></button>';
     SECTIONS.forEach(function(s){
       if(s.soon){h+='<div class="card" style="opacity:.55"><h2>'+esc(s.title)+'</h2><div class="muted" style="font-size:14px;margin-top:4px">Скоро</div></div>';return}
       h+='<div class="card"><h2>'+esc(s.title)+'</h2><div style="margin-top:6px">';
       s.topics.forEach(function(t){
         var best=S.best[t.id]||0,pct=Math.round(best/t.qs.length*100);
-        h+='<button class="topic" data-act="start" data-id="'+t.id+'"><div class="grow"><div class="name">'+esc(t.title)+'</div><div class="muted" style="font-size:14px">'+pl(t.qs.length,['вопрос','вопроса','вопросов'])+' · лучший результат '+best+'/'+t.qs.length+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div><span class="play">'+IC.play+'</span></button>';
+        h+='<button class="topic" data-act="start" data-id="'+t.id+'"><div class="grow"><div class="name">'+esc(t.title)+'</div><div class="muted" style="font-size:14px">'+pl(t.qs.length,['вопрос','вопроса','вопросов'])+' · лучший '+best+'/'+t.qs.length+'</div><div class="bar"><i style="width:'+pct+'%"></i></div></div><span class="play">'+IC.play+'</span></button>';
       });
       h+='</div></div>';
     });
@@ -302,7 +303,7 @@ h2{font-size:16px}
     var gap=mi>0?'До места #'+(RANK&&RANK<=BOARD.length?mi:(BOARD.length)||mi)+': '+Math.max(0,list[mi-1].p-S.points)+' очков':(RANK===1||!list.length?'Вы на первом месте':'');
     var h='<div class="stack"><h1>Рейтинг</h1><div class="me-card"><div><div class="muted" style="font-size:13px">Ваше место</div><b>#'+myRank()+'</b></div><div style="margin-left:auto;text-align:right"><div class="muted" style="font-size:13px">Очки</div><b>'+S.points+'</b></div></div><p class="muted" style="margin:-4px 2px 0;font-size:14px">За всё время. '+gap+'.</p><div>';
     list.forEach(function(r,i){h+='<div class="rank'+(r.me?' me':'')+'"><div class="pos">'+(r.me&&r.rank?r.rank:i+1)+'</div><div class="nm">'+esc(r.n)+(r.me?' (вы)':'')+'</div><div class="sc">'+r.p+'</div></div>'});
-    return h+'</div><p class="muted" style="font-size:13px;margin:0">'+(TOTAL?'Всего участников: '+TOTAL+'. Показаны первые 50.':'')+'</p></div>';
+    return h+'</div><p class="muted" style="font-size:13px;margin:0">'+(TOTAL?'Всего участников: '+TOTAL+(TOTAL>50?'. Показаны первые 50.':''):'')+'</p></div>';
   }
 
   var INTERVIEW_N=30;
