@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тренажёр 1С</title>
 <meta name="claude:search" content="Кликабельный прототип мобильного тренажёра по 1С: выбор раздела, вопросы с вариантами ответа, начисление очков за верные ответы и повторные прохождения, рейтинг участников. Светлая тема с жёлтыми и зелёными акцентами. Демо-вопросы и демо-данные. Похож на приложения для заучивания с геймификацией.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Тренажёр 1С">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,6 +137,9 @@ h2{font-size:16px}
   var KEY='trainer1c_v1';
   var FN='https://nocjiaylgelbyrkeiysr.supabase.co/functions/v1/api';
   var TG=window.Telegram&&window.Telegram.WebApp,INIT=(TG&&TG.initData)||'';
+  var TOKEN='',TKEY='trainer1c_tok',BOTNAME='Bot2229Bot';
+  try{TOKEN=localStorage.getItem(TKEY)||''}catch(e){}
+  try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0&&!INIT)navigator.serviceWorker.register('sw.js')}catch(e){}
   try{if(TG){TG.ready();TG.expand();try{TG.setHeaderColor('#ffffff')}catch(e){}}}catch(e){}
   var d=function(n){var x=new Date();x.setDate(x.getDate()-n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
   var TODAY=d(0), YESTERDAY=d(1);
@@ -158,15 +167,15 @@ h2{font-size:16px}
   function RULES_POOL(){return 100}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedSync()}
   var syncT=null,syncGuard=0;
-  function schedSync(now){if(!INIT)return;clearTimeout(syncT);syncT=setTimeout(function(){api('sync')},now?0:1500)}
+  function schedSync(now){if(!INIT&&!TOKEN)return;clearTimeout(syncT);syncT=setTimeout(function(){api('sync')},now?0:1500)}
   function api(action,extra){
-    if(!INIT)return Promise.resolve(null);
-    var body=Object.assign({initData:INIT,action:action},extra||{});
+    if(!INIT&&!TOKEN&&!(extra&&extra.widget))return Promise.resolve(null);
+    var body=Object.assign({action:action},INIT?{initData:INIT}:(TOKEN&&!(extra&&extra.widget)?{token:TOKEN}:{}),extra||{});
     if(action==='sync')body.state={points:S.points,streak:S.streak,lastDay:S.lastDay,energy:S.energy,energyDay:S.energyDay,qs:S.qs,best:S.best};
     return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
-      .then(function(j){SYNCERR=false;applyServer(j,action==='login');return j})
-      .catch(function(e){SYNCERR=true;render();return null});
+      .then(function(j){SYNCERR=false;if(j.token){TOKEN=j.token;try{localStorage.setItem(TKEY,TOKEN)}catch(e){}}applyServer(j,action==='login');return j})
+      .catch(function(e){if(String(e.message)==='auth'&&!INIT){TOKEN='';try{localStorage.removeItem(TKEY)}catch(x){}}else SYNCERR=true;render();return null});
   }
   function applyServer(j,first){
     BOARD=j.board||[];RANK=j.rank||0;TOTAL=j.total||0;
@@ -236,7 +245,8 @@ h2{font-size:16px}
   function viewHome(){
     var errs=errorIds().length;
     return '<div class="stack">'+
-      (!INIT?'<div class="card"><p class="muted" style="margin:0;font-size:14px">Вы вне Telegram: прогресс сохраняется только на этом устройстве и в рейтинг не попадает. Откройте тренажёр через бота в Telegram.</p></div>':'')+
+      (!INIT&&!TOKEN?'<div class="card stack" style="gap:10px"><h2>Войдите через Telegram</h2><p class="muted" style="margin:0;font-size:14px">Вход нужен один раз: так ваши очки попадут в общий рейтинг. После этого приложение открывается само, без Telegram.</p><div id="tglogin" style="min-height:44px"></div></div>':'')+
+      (!INIT&&TOKEN&&!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)?'<div class="card"><h2>Значок на рабочий стол</h2><p class="muted" style="margin:6px 0 0;font-size:14px">Откройте меню браузера ⋮ и выберите «Установить приложение» или «Добавить на главный экран».</p></div>':'')+
       (SYNCERR?'<div class="card err"><p class="muted" style="margin:0;font-size:14px">Нет связи с сервером. Очки сохранятся на устройстве и отправятся позже.</p></div>':'')+
       ((HS==='missed'||HS==='unknown')?'<div class="card stack" style="gap:10px"><h2>Значок на рабочий стол</h2><p class="muted" style="margin:0;font-size:14px">Добавьте тренажёр на главный экран телефона, чтобы открывать его одним нажатием.</p><button class="btn light" data-act="addhome">Добавить на главный экран</button></div>':'')+
       (NEEDNICK?'<div class="card stack" style="gap:10px"><h2>Как вас показывать в рейтинге?</h2><input id="nickin" maxlength="24" placeholder="Ник" value="'+esc(ME)+'" style="font:inherit;padding:12px;border:1px solid #ddd;border-radius:12px"><button class="btn" data-act="nick">Сохранить</button></div>':'')+
@@ -355,12 +365,19 @@ h2{font-size:16px}
     return h;
   }
 
+  window.onTgAuth=function(u){api('login',{widget:u})};
+  function mountLogin(){
+    var el=document.getElementById('tglogin');if(!el||el.firstChild)return;
+    var sc=document.createElement('script');sc.async=true;sc.src='https://telegram.org/js/telegram-widget.js?22';
+    sc.setAttribute('data-telegram-login',BOTNAME);sc.setAttribute('data-size','large');sc.setAttribute('data-radius','12');sc.setAttribute('data-userpic','false');sc.setAttribute('data-onauth','onTgAuth(user)');
+    el.appendChild(sc);
+  }
   function render(){
     var h;
     if(screen==='quiz')h=viewQuiz();
     else if(screen==='result')h=viewResult();
     else h=tab==='home'?viewHome():tab==='topics'?viewTopics():viewBoard();
-    view.innerHTML=h;renderTabs();
+    view.innerHTML=h;renderTabs();mountLogin();
   }
 
   document.addEventListener('click',function(e){
@@ -383,7 +400,7 @@ h2{font-size:16px}
 
   render();
   try{if(TG&&TG.checkHomeScreenStatus){TG.checkHomeScreenStatus(function(st){HS=st;if(screen!=='quiz')render()});if(TG.onEvent)TG.onEvent('homeScreenAdded',function(){HS='added';render()})}}catch(e){}
-  if(INIT)api('login');
+  if(INIT||TOKEN)api('login');
 })();
 </script>
 </body>
