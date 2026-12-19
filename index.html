@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Тренажёр 1С</title>
 <meta name="claude:search" content="Кликабельный прототип мобильного тренажёра по 1С: выбор раздела, вопросы с вариантами ответа, начисление очков за верные ответы и повторные прохождения, рейтинг участников. Светлая тема с жёлтыми и зелёными акцентами. Демо-вопросы и демо-данные. Похож на приложения для заучивания с геймификацией.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
@@ -27,7 +28,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 </head>
 <body>
 <div id="app">
-  <div id="demo-note">Прототип. Вопросы и участники рейтинга демонстрационные.</div>
+  <div id="demo-note" style="display:none"></div>
   <main id="view"></main>
   <nav id="tabs" aria-label="Разделы приложения"></nav>
 </div>
@@ -127,7 +128,10 @@ h2{font-size:16px}
 
 <script>
 (function(){
-  var KEY='trainer1c_proto_v2';
+  var KEY='trainer1c_v1';
+  var FN='https://nocjiaylgelbyrkeiysr.supabase.co/functions/v1/api';
+  var TG=window.Telegram&&window.Telegram.WebApp,INIT=(TG&&TG.initData)||'';
+  try{if(TG){TG.ready();TG.expand();try{TG.setHeaderColor('#ffffff')}catch(e){}}}catch(e){}
   var d=function(n){var x=new Date();x.setDate(x.getDate()-n);return x.toISOString().slice(0,10)};
   var TODAY=d(0), YESTERDAY=d(1);
 
@@ -140,15 +144,44 @@ h2{font-size:16px}
   var ALLQ=[],TOPIC_BY_ID={},Q_BY_ID={};
   SECTIONS.forEach(function(s){s.topics.forEach(function(t){TOPIC_BY_ID[t.id]=t;t.qs.forEach(function(q){q.topic=t.id;ALLQ.push(q);Q_BY_ID[q.id]=q})})});
 
-  var RIVALS=[{n:'@ivan_1c',p:2140},{n:'Алия',p:1985},{n:'@dev_marat',p:1720},{n:'Дарья К.',p:1405},{n:'@sergey_k',p:1190},{n:'@1c_junior',p:960},{n:'Тимур',p:735},{n:'@anna_pm',p:520}];
-  var ME='Олег';
+  var BOARD=[],RANK=0,TOTAL=0,NEEDNICK=false,SYNCERR=false;
+  var TU=(TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user)||null;
+  var ME=TU?(TU.username?'@'+TU.username:(TU.first_name||'Игрок')):'Гость';
 
-  function fresh(){return {points:340,streak:3,lastDay:YESTERDAY,qs:{t01_2:{wrong:true},t03_5:{wrong:true}},best:{t01:9,t02:7},energy:70,energyDay:TODAY}}
+  function fresh(){return {points:0,streak:0,lastDay:null,qs:{},best:{},energy:100,energyDay:TODAY}}
   var S=fresh();
   try{var raw=localStorage.getItem(KEY);if(raw){S=Object.assign(fresh(),JSON.parse(raw))}}catch(e){}
   if(S.energyDay!==TODAY){S.energy=RULES_POOL();S.energyDay=TODAY}
   function RULES_POOL(){return 100}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedSync()}
+  var syncT=null;
+  function schedSync(now){if(!INIT)return;clearTimeout(syncT);syncT=setTimeout(function(){api('sync')},now?0:1500)}
+  function api(action,extra){
+    if(!INIT)return Promise.resolve(null);
+    var body=Object.assign({initData:INIT,action:action},extra||{});
+    if(action==='sync')body.state={points:S.points,streak:S.streak,lastDay:S.lastDay,energy:S.energy,energyDay:S.energyDay,qs:S.qs,best:S.best};
+    return fetch(FN,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})})
+      .then(function(j){SYNCERR=false;applyServer(j,action==='login');return j})
+      .catch(function(e){SYNCERR=true;render();return null});
+  }
+  function applyServer(j,first){
+    BOARD=j.board||[];RANK=j.rank||0;TOTAL=j.total||0;
+    if(j.me){ME=j.me.nick||ME;
+      if(first){
+        var m=j.me,st=m.state||{};
+        S.points=Math.max(m.points||0,0);S.streak=m.streak||0;S.lastDay=m.lastDay||null;
+        S.energy=m.energy==null?100:m.energy;S.energyDay=m.energyDay||TODAY;
+        S.qs=st.qs||{};S.best=st.best||{};
+        if(S.lastDay&&S.lastDay!==TODAY&&S.lastDay!==YESTERDAY)S.streak=0;
+        if(S.energyDay!==TODAY){S.energy=RULES_POOL();S.energyDay=TODAY}
+        try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+        var asked=false;try{asked=localStorage.getItem(KEY+'_nick')==='1'}catch(e){}
+        NEEDNICK=!!(TU&&!TU.username&&!asked);
+      } else {S.points=Math.max(S.points,j.me.points||0)}
+    }
+    if(screen!=='quiz')render();
+  }
 
   /* Правила очков. Чистая функция: проверяется отдельно от интерфейса. */
   var RULES={correct:10,fix:5,perfect:20,daily:10,capPerDay:3,pool:100,low:2};
@@ -168,7 +201,7 @@ h2{font-size:16px}
   function pl(n,f){var m=n%10,c=n%100;return n+' '+(m===1&&c!==11?f[0]:(m>=2&&m<=4&&(c<10||c>=20)?f[1]:f[2]))}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function errorIds(){return Object.keys(S.qs).filter(function(k){return S.qs[k].wrong})}
-  function myRank(){var arr=RIVALS.map(function(r){return r.p}).concat([S.points]).sort(function(a,b){return b-a});return arr.indexOf(S.points)+1}
+  function myRank(){return RANK?RANK:'—'}
 
   var IC={
     home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
@@ -192,7 +225,10 @@ h2{font-size:16px}
   function viewHome(){
     var errs=errorIds().length;
     return '<div class="stack">'+
-      '<div class="row between"><div class="row"><div class="avatar">'+ME[0]+'</div><div><div class="muted" style="font-size:13px">Добро пожаловать</div><h2>Привет, '+ME+'</h2></div></div></div>'+
+      (!INIT?'<div class="card"><p class="muted" style="margin:0;font-size:14px">Вы вне Telegram: прогресс сохраняется только на этом устройстве и в рейтинг не попадает. Откройте тренажёр через бота в Telegram.</p></div>':'')+
+      (SYNCERR?'<div class="card err"><p class="muted" style="margin:0;font-size:14px">Нет связи с сервером. Очки сохранятся на устройстве и отправятся позже.</p></div>':'')+
+      (NEEDNICK?'<div class="card stack" style="gap:10px"><h2>Как вас показывать в рейтинге?</h2><input id="nickin" maxlength="24" placeholder="Ник" value="'+esc(ME)+'" style="font:inherit;padding:12px;border:1px solid #ddd;border-radius:12px"><button class="btn" data-act="nick">Сохранить</button></div>':'')+
+      '<div class="row between"><div class="row"><div class="avatar">'+esc(ME[0]||'?')+'</div><div><div class="muted" style="font-size:13px">Добро пожаловать</div><h2>Привет, '+esc(ME)+'</h2></div></div></div>'+
       '<div class="stats"><div class="stat main"><b>'+S.points+'</b><span>очков</span></div><div class="stat"><b>'+S.streak+'</b><span>'+pl(S.streak,['день','дня','дней']).replace(/^\d+ /,'')+' подряд</span></div><div class="stat"><b>#'+myRank()+'</b><span>в рейтинге</span></div></div>'+
       '<div class="card"><div class="row between"><h2>Энергия дня</h2><b style="font-family:var(--display);font-variant-numeric:tabular-nums">'+S.energy+'/'+RULES.pool+'</b></div><div class="bar" style="height:10px"><i style="width:'+Math.round(S.energy/RULES.pool*100)+'%;background:var(--yellow-deep)"></i></div><p class="muted" style="margin:8px 0 0;font-size:14px">'+(S.energy>0?'Пока энергия есть, верные ответы дают по '+RULES.correct+' очков. Завтра она восстановится полностью.':'Энергия на сегодня закончилась. Верные ответы дают по '+RULES.low+' очка, зато без ограничений.')+'</p></div>'+
       '<div class="cta"><h1>Повторить всё</h1><p>10 случайных вопросов по всем разделам. Чем чаще повторяете, тем крепче помните и выше в рейтинге.</p><button class="btn" data-act="start" data-id="all">Начать раунд</button></div>'+
@@ -217,12 +253,13 @@ h2{font-size:16px}
   }
 
   function viewBoard(){
-    var list=RIVALS.map(function(r){return {n:r.n,p:r.p,me:false}}).concat([{n:ME+' (вы)',p:S.points,me:true}]).sort(function(a,b){return b.p-a.p});
+    var list=BOARD.slice();
+    if(!list.some(function(r){return r.me}))list.push({n:ME,p:S.points,me:true,rank:RANK});
     var mi=list.findIndex(function(r){return r.me});
-    var gap=mi>0?'До места #'+mi+': '+(list[mi-1].p-S.points)+' очков':'Вы на первом месте';
+    var gap=mi>0?'До места #'+(RANK&&RANK<=BOARD.length?mi:(BOARD.length)||mi)+': '+Math.max(0,list[mi-1].p-S.points)+' очков':(RANK===1||!list.length?'Вы на первом месте':'');
     var h='<div class="stack"><h1>Рейтинг</h1><div class="me-card"><div><div class="muted" style="font-size:13px">Ваше место</div><b>#'+myRank()+'</b></div><div style="margin-left:auto;text-align:right"><div class="muted" style="font-size:13px">Очки</div><b>'+S.points+'</b></div></div><p class="muted" style="margin:-4px 2px 0;font-size:14px">За всё время. '+gap+'.</p><div>';
-    list.forEach(function(r,i){h+='<div class="rank'+(r.me?' me':'')+'"><div class="pos">'+(i+1)+'</div><div class="nm">'+esc(r.n)+'</div><div class="sc">'+r.p+'</div></div>'});
-    return h+'</div><p class="muted" style="font-size:13px;margin:0">Участники в этом списке придуманы для показа.</p></div>';
+    list.forEach(function(r,i){h+='<div class="rank'+(r.me?' me':'')+'"><div class="pos">'+(r.me&&r.rank?r.rank:i+1)+'</div><div class="nm">'+esc(r.n)+(r.me?' (вы)':'')+'</div><div class="sc">'+r.p+'</div></div>'});
+    return h+'</div><p class="muted" style="font-size:13px;margin:0">'+(TOTAL?'Всего участников: '+TOTAL+'. Показаны первые 50.':'')+'</p></div>';
   }
 
   function startRound(id){
@@ -284,7 +321,7 @@ h2{font-size:16px}
     S.points+=perfect+daily; /* очки за ответы уже начислены по ходу раунда */
     if(TOPIC_BY_ID[round.id]){S.best[round.id]=Math.max(S.best[round.id]||0,round.right)}
     round.done={perfect:perfect,daily:daily,total:total,errors:errors};
-    save();screen='result';render();
+    save();schedSync(true);screen='result';render();
   }
 
   function viewResult(){
@@ -321,6 +358,7 @@ h2{font-size:16px}
     else if(act==='start')startRound(id);
     else if(act==='pick')pick(+id);
     else if(act==='next')next();
+    else if(act==='nick'){var v=(document.getElementById('nickin')||{}).value||'';v=v.trim();if(v.length<2)return;try{localStorage.setItem(KEY+'_nick','1')}catch(e){}NEEDNICK=false;ME=v;render();api('nick',{nick:v})}
     else if(act==='again')startRound(round.id==='errors'&&!errorIds().length?'all':round.id);
     else if(act==='quit'){screen='tab';tab=round&&round.done?'topics':tab;save();render();view.scrollTop=0}
   });
@@ -331,6 +369,7 @@ h2{font-size:16px}
   });
 
   render();
+  if(INIT)api('login');
 })();
 </script>
 </body>
