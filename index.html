@@ -254,6 +254,7 @@ h2{font-size:16px}
       '<div class="row between"><div class="row"><div class="avatar">'+esc(ME[0]||'?')+'</div><div><div class="muted" style="font-size:13px">Добро пожаловать</div><h2>Привет, '+esc(ME)+'</h2></div></div></div>'+
       '<div class="stats"><div class="stat main"><b>'+S.points+'</b><span>очков</span></div><div class="stat"><b>'+S.streak+'</b><span>'+pl(S.streak,['день','дня','дней']).replace(/^\d+ /,'')+' подряд</span></div><div class="stat"><b>#'+myRank()+'</b><span>в рейтинге</span></div></div>'+
       '<div class="card"><div class="row between"><h2>Энергия дня</h2><b style="font-family:var(--display);font-variant-numeric:tabular-nums">'+S.energy+'/'+RULES.pool+'</b></div><div class="bar" style="height:10px"><i style="width:'+Math.round(S.energy/RULES.pool*100)+'%;background:var(--yellow-deep)"></i></div><p class="muted" style="margin:8px 0 0;font-size:14px">'+(S.energy>0?'Пока энергия есть, верные ответы дают по '+RULES.correct+' очков. Завтра она восстановится полностью.':'Энергия на сегодня закончилась. Верные ответы дают по '+RULES.low+' очка, зато без ограничений.')+'</p></div>'+
+      '<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов, оценка и разбор по темам</div></div><span class="play">'+IC.play+'</span></button>'+
       '<div class="cta"><h1>Повторить всё</h1><p>10 случайных вопросов по всем разделам. Чем чаще повторяете, тем крепче помните и выше в рейтинге.</p><button class="btn" data-act="start" data-id="all">Начать раунд</button></div>'+
       (errs?'<div class="card err stack" style="gap:10px"><div><h2>Работа над ошибками</h2><p class="muted" style="margin:6px 0 0;font-size:14px">'+pl(errs,['вопрос','вопроса','вопросов'])+', в которых вы ошибались. За верный ответ +'+RULES.fix+' очков сверху.</p></div><button class="btn light" data-act="start" data-id="errors">Исправить ошибки</button></div>':'')+
       '<div class="card"><h2>Как начисляются очки</h2><div class="lines" style="margin-top:8px;font-size:15px"><div><span>Верный ответ, пока есть энергия</span><b>+'+RULES.correct+'</b></div><div><span>Верно после ошибки, пока есть энергия</span><b>+'+RULES.fix+'</b></div><div><span>Раунд без ошибок, если начат с энергией</span><b>+'+RULES.perfect+'</b></div><div><span>Первый раунд за день</span><b>+'+RULES.daily+'</b></div><div><span>Верный ответ без энергии</span><b>+'+RULES.low+'</b></div></div><p class="muted" style="margin:8px 0 0;font-size:13px">За один вопрос очки идут не больше '+RULES.capPerDay+' раз в сутки.</p></div>'+
@@ -280,6 +281,7 @@ h2{font-size:16px}
 
   function viewTopics(){
     var h='<div class="stack"><h1>Разделы</h1>';
+    h+='<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов по всем темам, слабые места чаще</div></div><span class="play">'+IC.play+'</span></button>';
     h+='<button class="topic card all" data-act="start" data-id="all"><div class="grow"><div class="name">Все разделы сразу</div><div class="muted" style="font-size:14px">10 случайных из '+ALLQ.length+' вопросов</div></div><span class="play">'+IC.play+'</span></button>';
     SECTIONS.forEach(function(s){
       if(s.soon){h+='<div class="card" style="opacity:.55"><h2>'+esc(s.title)+'</h2><div class="muted" style="font-size:14px;margin-top:4px">Скоро</div></div>';return}
@@ -303,9 +305,25 @@ h2{font-size:16px}
     return h+'</div><p class="muted" style="font-size:13px;margin:0">'+(TOTAL?'Всего участников: '+TOTAL+'. Показаны первые 50.':'')+'</p></div>';
   }
 
+  var INTERVIEW_N=30;
+  function interviewPick(){
+    var topics=[];SECTIONS.forEach(function(sec){if(!sec.soon)sec.topics.forEach(function(t){topics.push(t)})});
+    var w=function(q){var st=S.qs[q.id];return st?(st.wrong?3:1):2};
+    var info=topics.map(function(t){var sum=0;t.qs.forEach(function(q){sum+=w(q)});return {t:t,avg:sum/t.qs.length}});
+    var base=Math.floor(INTERVIEW_N/info.length),extra=INTERVIEW_N-base*info.length;
+    var order=shuffle(info).sort(function(a,b){return b.avg-a.avg});
+    var out=[];
+    order.forEach(function(o,idx){
+      var n=base+(idx<extra?1:0);
+      var ranked=o.t.qs.map(function(q){return {q:q,k:w(q)*Math.random()}}).sort(function(a,b){return b.k-a.k});
+      ranked.slice(0,Math.min(n,ranked.length)).forEach(function(r){out.push(r.q)});
+    });
+    return shuffle(out);
+  }
   function startRound(id){
     var qs,title;
     if(id==='all'){qs=shuffle(ALLQ).slice(0,10);title='Все разделы'}
+    else if(id==='interview'){qs=interviewPick();title='Собеседование'}
     else if(id==='errors'){qs=shuffle(errorIds().map(function(k){return Q_BY_ID[k]}));title='Работа над ошибками'}
     else{qs=shuffle(TOPIC_BY_ID[id].qs);title=TOPIC_BY_ID[id].title}
     if(!qs.length)return;
@@ -365,6 +383,16 @@ h2{font-size:16px}
     save();schedSync(true);screen='result';render();
   }
 
+  function interviewReport(r){
+    var by={},order=[];
+    r.qs.forEach(function(q,i){var t=q.topic;if(!by[t]){by[t]={n:0,ok:0};order.push(t)}by[t].n++;if(r.res[i])by[t].ok++});
+    var pct=Math.round(r.right/r.qs.length*100);
+    var verdict=pct>=85?['Отлично','Можно идти на собеседование: база у вас крепкая.']:pct>=70?['Хорошо','Основное знаете. Подтяните темы, где были ошибки.']:pct>=50?['Нужно подтянуть','Половину знаете. Пройдитесь по слабым темам ниже и повторите.']:['Рано на собеседование','Лучше сначала повторить темы по одной, потом вернуться.'];
+    order.sort(function(a,b){return by[a].ok/by[a].n-by[b].ok/by[b].n});
+    var rows=order.map(function(t){var b=by[t],bad=b.ok<b.n;return '<div><span>'+esc(TOPIC_BY_ID[t].title)+'</span><b style="color:'+(bad?'#D64545':'#1F9D55')+'">'+b.ok+'/'+b.n+'</b></div>'}).join('');
+    return '<div class="card"><h2>'+verdict[0]+': '+pct+'%</h2><p class="muted" style="margin:6px 0 10px;font-size:14px">'+verdict[1]+'</p><div class="lines">'+rows+'</div></div>';
+  }
+
   function viewResult(){
     var r=round,dn=r.done,n=r.qs.length,ratio=r.right/n;
     var h='<div class="stack"><h1 style="text-align:center">'+(dn.errors===0?'Без ошибок':'Раунд завершён')+'</h1>'+
@@ -378,6 +406,7 @@ h2{font-size:16px}
       (dn.daily?'<div><span>Первый раунд за день</span><span>+'+dn.daily+'</span></div>':'')+
       (r.capped?'<div class="muted"><span>Без очков из-за лимита</span><span>'+pl(r.capped,['вопрос','вопроса','вопросов'])+'</span></div>':'')+
       '<div class="total"><span>Итого</span><span>+'+dn.total+'</span></div></div></div>'+
+      (r.id==='interview'?interviewReport(r):'')+
       '<div class="muted" style="text-align:center;font-size:14px">Сейчас у вас '+S.points+' очков, место #'+myRank()+' в рейтинге. Серия: '+pl(S.streak,['день','дня','дней'])+'.</div>'+
       '<button class="btn yellow" data-act="again">Пройти ещё раз</button><button class="btn light" data-act="quit">К разделам</button></div>';
     setTimeout(function(){var f=document.getElementById('fill');if(f)f.style.strokeDashoffset=String(263.9*(1-ratio))},60);
