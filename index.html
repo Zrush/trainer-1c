@@ -16,9 +16,9 @@
 <style>
 /* Layout idea: один мобильный экран 430px по центру, жёлтый акцент только на главном действии, зелёный только для верных ответов */
 :root{
-  --bg:#FFFFFF; --soft:#FFF9DB; --yellow:#FFD21F; --yellow-deep:#E8B800; --yellow-ink:#6B5000;
-  --ink:#1B1F2A; --muted:#6A7080; --line:#EEE9D2; --green:#1F9D55; --green-soft:#E4F6EB;
-  --red:#D64545; --red-soft:#FDEBE9; --page:#FBF6DD;
+  --bg:#FFFFFF; --soft:#F2F6E8; --yellow:#A9C48A; --yellow-deep:#7E9E5E; --yellow-ink:#3B4F25;
+  --ink:#1B1F2A; --muted:#6A7080; --line:#E4EAD6; --green:#1F9D55; --green-soft:#E4F6EB;
+  --red:#D64545; --red-soft:#FDEBE9; --page:#F4F7EC;
   --display:'Unbounded','Onest',system-ui,sans-serif; --body:'Onest',system-ui,sans-serif;
   color-scheme:light;
 }
@@ -39,7 +39,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
 <style>
 #app{height:100%;max-width:430px;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
-@media (min-width:500px){#app{height:min(100%,880px);margin-top:max(0px,calc((100% - 880px)/2));border-radius:28px;box-shadow:0 20px 60px rgba(107,80,0,.18)}}
+@media (min-width:500px){#app{height:min(100%,880px);margin-top:max(0px,calc((100% - 880px)/2));border-radius:28px;box-shadow:0 20px 60px rgba(59,79,37,.16)}}
 #demo-note{font-size:12px;background:var(--ink);color:#fff;text-align:center;padding:6px 12px}
 #view{flex:1;overflow-y:auto;padding:20px 16px 28px;scroll-behavior:smooth}
 #tabs{display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -61,7 +61,7 @@ h2{font-size:18px}
 .stat{border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--bg)}
 .stat b{display:block;font-family:var(--display);font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{display:block;margin-top:4px;font-size:12px;line-height:1.25;color:var(--muted)}
-.stat.main{background:var(--soft);border-color:#F4E7A6}
+.stat.main{background:var(--soft);border-color:#D6E3BE}
 .cta{display:flex;flex-direction:column;gap:12px;background:var(--yellow);border-radius:24px;padding:20px;color:var(--ink)}
 .cta p{margin:0;font-size:15px;line-height:1.45;color:var(--yellow-ink)}
 .btn{border:0;border-radius:16px;padding:14px 18px;font-weight:600;background:var(--ink);color:#fff;text-align:center;transition:transform .12s ease}
@@ -79,7 +79,7 @@ h2{font-size:18px}
 .bar i{display:block;height:100%;background:var(--green);border-radius:99px}
 .play{width:36px;height:36px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;flex:none}
 .play svg{width:16px;height:16px}
-.topic.all{background:var(--soft);border:1px solid #F4E7A6;border-radius:20px;padding:14px 16px}
+.topic.all{background:var(--soft);border:1px solid #D6E3BE;border-radius:20px;padding:14px 16px}
 /* quiz */
 .qhead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .close{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none}
@@ -121,7 +121,7 @@ h2{font-size:18px}
 .lines div:first-child{border-top:0}
 .lines .total{font-weight:600;font-size:18px}
 /* board */
-.me-card{display:flex;align-items:center;gap:14px;background:var(--soft);border:1px solid #F4E7A6;border-radius:20px;padding:14px 16px}
+.me-card{display:flex;align-items:center;gap:14px;background:var(--soft);border:1px solid #D6E3BE;border-radius:20px;padding:14px 16px}
 .me-card b{font-family:var(--display);font-size:28px;line-height:1}
 .rank{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px}
 .rank.me{background:var(--soft);outline:2px solid var(--yellow)}
