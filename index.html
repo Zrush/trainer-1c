@@ -26,6 +26,7 @@
 html,body{height:100%;margin:0}
 body{background:var(--page);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
+button:active{-webkit-tap-highlight-color:transparent}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -80,6 +81,44 @@ h2{font-size:18px}
 .play{width:36px;height:36px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;flex:none}
 .play svg{width:16px;height:16px}
 .topic.all{background:var(--soft);border:1px solid #D6E3BE;border-radius:20px;padding:14px 16px}
+/* game */
+.bat{display:flex;align-items:center;gap:10px}
+.bat .bolt{width:36px;height:36px;border-radius:12px;background:#FFF3D1;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 #F1D98F}
+.bat .bolt svg{width:18px;height:18px;fill:#E8A33A}
+.bat .cells{flex:1;display:flex;gap:4px;padding:4px;border:2px solid var(--line);border-radius:12px;background:#fff;position:relative;margin-right:8px}
+.bat .cells::after{content:'';position:absolute;right:-8px;top:50%;width:5px;height:14px;margin-top:-7px;border-radius:0 4px 4px 0;background:var(--line)}
+.cells i{flex:1;height:18px;border-radius:5px;background:var(--line)}
+.cells i.on{background:linear-gradient(#A6D585,#6FB051);box-shadow:0 0 8px rgba(111,176,81,.4)}
+.cells i.half{background:linear-gradient(90deg,#8FC46E var(--p),var(--line) var(--p))}
+.bat.low .cells i.on{background:linear-gradient(#F8CF7A,#E8A33A);box-shadow:0 0 8px rgba(232,163,58,.4)}
+.bat.low .cells i.half{background:linear-gradient(90deg,#EDAE4A var(--p),var(--line) var(--p))}
+.bat.empty .bolt{background:var(--line);box-shadow:0 3px 0 #D3DBC2}
+.bat.empty .bolt svg{fill:#A4AD96}
+.cells i.drain{animation:drain .8s ease forwards}
+@keyframes drain{0%{background:#F8CF7A;box-shadow:0 0 14px rgba(232,163,58,.8);transform:scaleY(1.2)}100%{background:var(--line);box-shadow:none;transform:none}}
+.bat.sm{gap:8px}
+.bat.sm .bolt{width:26px;height:26px;border-radius:9px;box-shadow:0 2px 0 #F1D98F}
+.bat.sm .bolt svg{width:13px;height:13px}
+.bat.sm .cells{padding:3px;gap:3px;border-radius:9px}
+.bat.sm .cells i{height:9px;border-radius:3px}
+.bat.sm .cells::after{height:9px;margin-top:-4.5px;width:4px;right:-7px}
+.flame{width:20px;height:20px;vertical-align:-3px;margin-right:4px;fill:#F08A2B}
+.flame.off{fill:#C9D0BC}
+.btn{box-shadow:0 4px 0 #080A10;transition:transform .08s ease,box-shadow .08s ease}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #080A10}
+.btn.light{box-shadow:0 3px 0 var(--line)}
+.btn.light:active{box-shadow:0 0 0 var(--line)}
+.play{box-shadow:0 3px 0 var(--yellow-deep)}
+.opt{border-bottom-width:4px}
+.opt:not(:disabled):active{transform:translateY(2px);border-bottom-width:2px;margin-bottom:2px}
+.opt.right{animation:pop .45s ease}
+.opt.wrong{animation:shake .4s ease}
+.pts{animation:chip .5s ease}
+.segs i.now{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.025);box-shadow:0 0 0 6px rgba(31,157,85,.18)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(31,157,85,0)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes chip{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
 /* quiz */
 .qhead{display:flex;align-items:center;gap:12px;margin-bottom:18px}
 .close{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;flex:none}
@@ -243,6 +282,18 @@ h2{font-size:18px}
     tabs.innerHTML=items.map(function(i){return '<button class="tab" data-act="tab" data-id="'+i[0]+'"'+(tab===i[0]?' aria-current="page"':'')+'>'+i[2]+'<span>'+i[1]+'</span></button>'}).join('');
   }
 
+  var BOLT='<svg viewBox="0 0 24 24"><path d="M13.5 2 4 13.5h6.2L9 22l10-12.5h-6.4z"/></svg>';
+  function energyBar(e,prev,small){
+    var cells='',n=10,step=RULES.pool/n;
+    for(var k=0;k<n;k++){var lo=k*step,c='';
+      if(e>=lo+step)c='on';else if(e>lo)c='half" style="--p:'+Math.round((e-lo)/step*100)+'%';
+      else if(prev!=null&&prev>lo)c='drain';
+      cells+='<i class="'+c+'"></i>'}
+    var cls=e<=0?'empty':(e<=RULES.pool*0.3?'low':'');
+    return '<div class="bat'+(small?' sm':'')+(cls?' '+cls:'')+'"><span class="bolt">'+BOLT+'</span><div class="cells">'+cells+'</div></div>';
+  }
+  var FLAME='<svg class="flame" viewBox="0 0 24 24"><path d="M12 2s1 3.2-1.4 5.6C8.4 9.8 7 11.7 7 14.3A5 5 0 0 0 17 14.3c0-1.6-.7-2.9-1.6-4 .1 1.3-.4 2.1-1.2 2.6.5-3.3-.3-7.6-2.2-10.9z"/></svg>';
+
   function viewWelcome(){
     return '<div class="stack" style="min-height:80vh;justify-content:center;gap:16px;text-align:center"><div class="avatar" style="width:72px;height:72px;font-size:30px;margin:0 auto">1С</div><div><h1>Тренажёр 1С</h1><p class="muted" style="margin:6px 0 0">Тренажёр открывается через Telegram: так он узнаёт вас и сохраняет прогресс и рейтинг.</p></div><a class="btn" href="https://t.me/Bot2229Bot" style="text-decoration:none;text-align:center">Открыть в Telegram</a></div>';
   }
@@ -253,8 +304,8 @@ h2{font-size:18px}
       (SYNCERR?'<div class="card err"><p class="muted" style="margin:0;font-size:14px">Нет связи с сервером. Очки сохранятся на устройстве и отправятся позже.</p></div>':'')+
       (NEEDNICK?'<div class="card stack" style="gap:10px"><h2>Как вас показывать в рейтинге?</h2><input id="nickin" maxlength="24" placeholder="Ник" value="'+esc(ME)+'" style="font:inherit;padding:12px;border:1px solid #ddd;border-radius:12px"><button class="btn" data-act="nick">Сохранить</button></div>':'')+
       '<div class="row between"><div class="row"><div class="avatar">'+esc(ME[0]||'?')+'</div><div><div class="muted" style="font-size:13px">Добро пожаловать</div><h2>Привет, '+esc(ME)+'</h2></div></div></div>'+
-      '<div class="stats"><div class="stat main"><b>'+S.points+'</b><span>очков</span></div><div class="stat"><b>'+S.streak+'</b><span>'+pl(S.streak,['день','дня','дней']).replace(/^\d+ /,'')+' подряд</span></div><div class="stat"><b>#'+myRank()+'</b><span>в рейтинге</span></div></div>'+
-      '<div class="card"><div class="row between"><h2>Энергия дня</h2><b style="font-family:var(--display);font-variant-numeric:tabular-nums">'+S.energy+'/'+RULES.pool+'</b></div><div class="bar" style="height:10px"><i style="width:'+Math.round(S.energy/RULES.pool*100)+'%;background:var(--yellow-deep)"></i></div><p class="muted" style="margin:8px 0 0;font-size:14px">'+(S.energy>0?'Пока энергия есть, верные ответы дают по '+RULES.correct+' очков. Завтра она восстановится полностью.':'Энергия на сегодня закончилась. Верные ответы дают по '+RULES.low+' очка, зато без ограничений.')+'</p></div>'+
+      '<div class="stats"><div class="stat main"><b>'+S.points+'</b><span>очков</span></div><div class="stat"><b>'+FLAME.replace('class="flame"','class="flame'+(S.streak>0?'':' off')+'"')+S.streak+'</b><span>'+pl(S.streak,['день','дня','дней']).replace(/^\d+ /,'')+' подряд</span></div><div class="stat"><b>#'+myRank()+'</b><span>в рейтинге</span></div></div>'+
+      '<div class="card"><div class="row between"><h2>Энергия дня</h2><b style="font-family:var(--display);font-variant-numeric:tabular-nums">'+S.energy+'/'+RULES.pool+'</b></div><div style="margin-top:10px">'+energyBar(S.energy)+'</div><p class="muted" style="margin:8px 0 0;font-size:14px">'+(S.energy>0?'Пока энергия есть, верные ответы дают по '+RULES.correct+' очков. Завтра она восстановится полностью.':'Энергия на сегодня закончилась. Верные ответы дают по '+RULES.low+' очка, зато без ограничений.')+'</p></div>'+
       '<button class="topic card all" data-act="start" data-id="interview"><div class="grow"><div class="name">Собеседование</div><div class="muted" style="font-size:14px">'+INTERVIEW_N+' вопросов по всем темам</div></div><span class="play">'+IC.play+'</span></button>'+
       '<div class="cta"><h1>Повторить всё</h1><p>10 случайных вопросов по всем разделам. Чем чаще повторяете, тем крепче помните и выше в рейтинге.</p><button class="btn" data-act="start" data-id="all">Начать раунд</button></div>'+
       (errs?'<div class="card err stack" style="gap:10px"><div><h2>Работа над ошибками</h2><p class="muted" style="margin:6px 0 0;font-size:14px">'+pl(errs,['вопрос','вопроса','вопросов'])+', в которых вы ошибались. За верный ответ +'+RULES.fix+' очков сверху.</p></div><button class="btn light" data-act="start" data-id="errors">Исправить ошибки</button></div>':'')+
@@ -348,7 +399,7 @@ h2{font-size:18px}
       var ok=round.opts[round.picked].ok,a=round.last,last=round.i===n-1;
       var chip='';
       if(ok){var tot=a.pts+a.fix;chip=a.capped?'<span class="pts zero">лимит на сегодня</span>':(a.low?'<span class="pts low">+'+tot+'</span>':'<span class="pts">+'+tot+'</span>')}
-      h+='<div class="fb '+(ok?'ok':'bad')+'"><b>'+(ok?IC.ok+' Верно ':IC.bad+' Неверно ')+chip+'</b><p>'+esc(q.why)+'</p>'+(ok&&a.fix?'<p><b style="display:inline">Работа над ошибками: +'+a.fix+'</b></p>':'')+(ok&&a.low?'<p class="muted" style="font-size:14px">Энергия дня закончилась, очки идут по сниженной ставке.</p>':'')+'<p class="muted" style="font-size:13px">Энергия: '+S.energy+'/'+RULES.pool+'</p></div>';
+      h+='<div class="fb '+(ok?'ok':'bad')+'"><b>'+(ok?IC.ok+' Верно ':IC.bad+' Неверно ')+chip+'</b><p>'+esc(q.why)+'</p>'+(ok&&a.fix?'<p><b style="display:inline">Работа над ошибками: +'+a.fix+'</b></p>':'')+(ok&&a.low?'<p class="muted" style="font-size:14px">Энергия дня закончилась, очки идут по сниженной ставке.</p>':'')+'<div style="margin-top:10px">'+energyBar(S.energy,round.ePrev,true)+'</div></div>';
       h+='<button class="btn" style="width:100%;margin-top:14px" data-act="next">'+(last?'Завершить':'Дальше')+'</button>';
     }
     return h;
@@ -358,6 +409,7 @@ h2{font-size:18px}
     if(round.picked!==null)return;
     var q=round.qs[round.i],ok=round.opts[k].ok,st=S.qs[q.id]||{};
     var a=award(st,ok,S.energy);
+    round.ePrev=S.energy;
     round.picked=k;round.last=a;round.res.push(ok);
     if(ok){st.wrong=false;round.right++;round.pts+=a.pts;round.fix+=a.fix;if(a.capped)round.capped++;
       if(a.low){round.lowPts+=a.pts;round.lowN++}
