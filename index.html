@@ -199,7 +199,7 @@ h2{font-size:18px}
   if(TU)S.uid=TU.id;
   function needWelcome(){return !INIT}
   var ADMIN=!!(TU&&TU.username==='metalgoblin'),THEORY=null,theoryTopic=null;
-  if(ADMIN){fetch('theory_s01.json?v='+Date.now()).then(function(r){return r.json()}).then(function(j){THEORY=j;if(tab==='theory'&&screen==='tab')render()}).catch(function(){})}
+  {fetch('theory_s01.json?v='+Date.now()).then(function(r){return r.json()}).then(function(j){THEORY=j;if(tab==='theory'&&screen==='tab')render()}).catch(function(){})}
   if(S.energyDay!==TODAY){S.energy=RULES_POOL();S.energyDay=TODAY}
   function RULES_POOL(){return 100}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};schedSync()}
@@ -264,6 +264,7 @@ h2{font-size:18px}
     home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
     grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
     cup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/></svg>',
+    dict:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19 9 5l5 14M5.8 15h6.4M16 8h4M16 12h4M16 16h4"/></svg>',
     book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6M9 11h6"/></svg>',
     x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
@@ -276,7 +277,7 @@ h2{font-size:18px}
 
   function renderTabs(){
     var items=[['home','Главная',IC.home],['topics','Разделы',IC.grid]];
-    if(ADMIN)items.push(['theory','Теория',IC.book]);
+    items.push(['theory','Теория',IC.book]);
     items.push(['board','Рейтинг',IC.cup]);
     tabs.className=screen==='tab'?'':'hidden';
     tabs.innerHTML=items.map(function(i){return '<button class="tab" data-act="tab" data-id="'+i[0]+'"'+(tab===i[0]?' aria-current="page"':'')+'>'+i[2]+'<span>'+i[1]+'</span></button>'}).join('');
@@ -313,15 +314,51 @@ h2{font-size:18px}
     '</div>';
   }
 
+  var exportOpen=false;
+  function exportText(){
+    var L=[],r=0,w=0,n=0;
+    SECTIONS.forEach(function(sec){if(sec.soon)return;sec.topics.forEach(function(t){
+      var ok=[],bad=[];
+      t.qs.forEach(function(q){var st=S.qs[q.id];if(!st)return;(st.wrong?bad:ok).push(q)});
+      n+=t.qs.length;r+=ok.length;w+=bad.length;
+      L.push('## '+t.title+': верно '+ok.length+', ошибки '+bad.length+', без ответа '+(t.qs.length-ok.length-bad.length));
+      bad.forEach(function(q){L.push('  ОШИБКА '+q.id+': '+q.q)});
+      ok.forEach(function(q){L.push('  верно '+q.id+': '+q.q)});
+    })});
+    return 'Итого: верно '+r+', ошибки '+w+', без ответа '+(n-r-w)+' (последний ответ по каждому вопросу)\n'+L.join('\n');
+  }
+  var GLOSS=null,dictQ='';
+  fetch('glossary_s01.json?v='+Date.now()).then(function(r){return r.json()}).then(function(j){GLOSS=j;if(tab==='theory'&&screen==='tab')render()}).catch(function(){});
+  function dictList(){
+    var q=dictQ.trim().toLowerCase();
+    var L=GLOSS.filter(function(x){return !q||x.t.toLowerCase().indexOf(q)>-1||x.d.join(' ').toLowerCase().indexOf(q)>-1});
+    if(!L.length)return '<p class="muted" style="margin:8px 4px">Ничего не найдено.</p>';
+    return L.map(function(x){
+      return '<div class="card" style="padding:14px 16px"><div style="font-weight:700;font-size:17px">'+esc(x.t)+'</div>'+x.d.map(function(d){return '<p style="margin:6px 0 0;line-height:1.5">'+esc(d.charAt(0).toUpperCase()+d.slice(1))+'</p>'}).join('')+'<div class="muted" style="font-size:13px;margin-top:8px">'+x.tp.map(function(id){return esc(TOPIC_BY_ID[id].title.split(':')[0])}).join(' · ')+'</div></div>';
+    }).join('');
+  }
+  function viewDict(){
+    if(!GLOSS)return '<p class="muted">Загрузка…</p>';
+    return '<p class="muted" style="margin:0;font-size:14px">'+pl(GLOSS.length,['термин','термина','терминов'])+' из материалов курса. Ищите по слову или по смыслу.</p><input id="dq" type="search" placeholder="Поиск по терминам" value="'+esc(dictQ)+'" style="width:100%;box-sizing:border-box;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;background:#fff"><div id="dlist" class="stack">'+dictList()+'</div>';
+  }
+  var theorySub='notes';
+  function subSwitch(){
+    var b=function(id,t){var on=theorySub===id;return '<button data-act="sub" data-id="'+id+'" style="flex:1;border:0;border-radius:12px;padding:10px 0;font:inherit;font-weight:600;font-size:15px;'+(on?'background:#fff;color:var(--ink);box-shadow:0 2px 0 var(--line)':'background:none;color:var(--muted)')+'">'+t+'</button>'};
+    return '<div style="display:flex;gap:4px;padding:4px;border-radius:16px;background:var(--soft);border:2px solid var(--line)">'+b('notes','Конспекты')+b('dict','Словарь')+'</div>';
+  }
+  document.addEventListener('input',function(e){if(e.target&&e.target.id==='dq'){dictQ=e.target.value;var l=document.getElementById('dlist');if(l)l.innerHTML=dictList()}});
   function viewTheory(){
     if(!THEORY)return '<div class="stack"><h1>Теория</h1><p class="muted">Загрузка…</p></div>';
-    if(theoryTopic){
+    if(theoryTopic&&theorySub==='notes'){
       var t=TOPIC_BY_ID[theoryTopic],items=THEORY[theoryTopic]||[];
       return '<div class="stack"><button data-act="theoryback" style="align-self:flex-start;border:0;background:none;padding:4px 0;font-weight:600;color:var(--muted)">← Все темы</button><h1>'+esc(t.title)+'</h1><p class="muted" style="margin:0;font-size:14px">Короткий конспект: нажмите на вопрос, чтобы увидеть ответ. Сначала попробуйте ответить вслух.</p>'+
         items.map(function(it,i){return '<details class="card" style="padding:14px 16px"><summary style="cursor:pointer;font-weight:600;list-style:none">'+(i+1)+'. '+esc(it.q)+'</summary><p style="margin:10px 0 0;line-height:1.5">'+esc(it.a)+'</p></details>'}).join('')+
         '<button class="btn" data-act="start" data-id="'+t.id+'">Проверить себя вопросами</button></div>';
     }
-    var h='<div class="stack"><h1>Теория</h1><p class="muted" style="margin:0;font-size:14px">Видно только вам. Конспекты по темам раздела 01.</p>';
+    var h='<div class="stack"><h1>Теория</h1>'+subSwitch();
+    if(theorySub==='dict')return h+viewDict()+'</div>';
+    h+='<p class="muted" style="margin:0;font-size:14px">Короткие конспекты по темам раздела 01.</p>';
+    if(ADMIN)h+='<div class="card"><h2>Мои ответы</h2><p class="muted" style="margin:6px 0 10px;font-size:14px">Для разбора вопросов: скопируйте текст и отправьте в чат.</p>'+(exportOpen?'<textarea id="exptext" readonly style="width:100%;height:220px;border:2px solid var(--line);border-radius:12px;padding:10px;font:13px/1.4 monospace;box-sizing:border-box">'+esc(exportText())+'</textarea><button class="btn" data-act="expcopy" style="margin-top:10px">Скопировать</button>':'<button class="btn light" data-act="export">Показать ответы</button>')+'</div>';
     SECTIONS.forEach(function(sec){
       if(sec.soon)return;
       h+='<div class="card"><h2>'+esc(sec.title)+'</h2><div style="margin-top:6px">';
@@ -471,7 +508,7 @@ h2{font-size:18px}
     if(needWelcome()){tabs.className='hidden';view.innerHTML=viewWelcome();return}
     if(screen==='quiz')h=viewQuiz();
     else if(screen==='result')h=viewResult();
-    else h=tab==='home'?viewHome():tab==='topics'?viewTopics():(tab==='theory'&&ADMIN)?viewTheory():viewBoard();
+    else h=tab==='home'?viewHome():tab==='topics'?viewTopics():tab==='theory'?viewTheory():viewBoard();
     view.innerHTML=h;renderTabs();
   }
 
@@ -479,6 +516,9 @@ h2{font-size:18px}
     var el=e.target.closest('[data-act]');if(!el)return;
     var act=el.dataset.act,id=el.dataset.id;
     if(act==='theory'){theoryTopic=id;render();view.scrollTop=0;return}
+    if(act==='export'){exportOpen=true;render();return}
+    if(act==='expcopy'){var ta=document.getElementById('exptext');if(ta){ta.focus();ta.select();try{ta.setSelectionRange(0,999999)}catch(e){}var ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok&&navigator.clipboard)try{navigator.clipboard.writeText(ta.value)}catch(e){}el.textContent='Скопировано, вставьте в чат'}return}
+    if(act==='sub'){theorySub=id;theoryTopic=null;render();view.scrollTop=0;return}
     if(act==='theoryback'){theoryTopic=null;render();view.scrollTop=0;return}
     if(act==='tab'){theoryTopic=null;tab=id;screen='tab';render();view.scrollTop=0}
     else if(act==='start')startRound(id);
