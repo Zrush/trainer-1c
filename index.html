@@ -68,6 +68,7 @@ textarea{min-height:90px;resize:vertical}
 .term b{color:var(--acc)}
 .big{font-size:44px;font-weight:700;margin:8px 0}
 .small{font-size:13px}
+.letter{margin:18px 0 6px;padding:6px 0;border-bottom:1px solid var(--line);color:var(--accent);font-weight:700;font-size:15px}
 </style>
 </head>
 <body>
@@ -88,7 +89,7 @@ function isDone(t){return !!S.done[t.id]}
 function isOpen(i){return S.unlockAll||i===0||isDone(T[i-1])}
 var tab='road', view={name:'road'};
 function go(v){view=v;window.scrollTo(0,0);render()}
-function setTab(t){tab=t;view={name:t==='road'?'road':t==='ref'?'ref':'train'};refTab=refTab||'art';go(view)}
+function setTab(t){tab=t;view={name:t==='road'?'road':'ref'};refTab=refTab||'art';go(view)}
 var refTab='art', q='';
 
 function render(){
@@ -98,11 +99,8 @@ function render(){
   else if(view.name==='test')h=rTest();
   else if(view.name==='result')h=rResult();
   else if(view.name==='ref')h=rRef();
-  else if(view.name==='train')h=rTrainList();
-  else if(view.name==='tq')h=rTQ();
-  else if(view.name==='tres')h=rTRes();
   $('app').innerHTML=h;
-  var nv=[['road','Дорожка'],['ref','Справочник'],['train','Тренировка']];
+  var nv=[['road','Дорожка'],['ref','Справочник']];
   $('nav').innerHTML=nv.map(function(x){return '<button class="'+(tab===x[0]?'on':'')+'" onclick="setTab(\''+x[0]+'\')">'+x[1]+'</button>'}).join('');
 }
 function topbar(title,back){return '<div class="top"><button class="back" onclick="'+back+'">← Назад</button></div><h1>'+title+'</h1>'}
@@ -121,19 +119,33 @@ function rRoad(){
   return h;
 }
 
-/* ---------- Тема ---------- */
+/* ---------- Тема (по шагам) ---------- */
+function stepsOf(t){
+  var st=[{h:'Зачем это нужно',html:t.intro,words:true}];
+  t.blocks.forEach(function(b){st.push({h:b.h,html:b.html,draft:b.draft})});
+  if(t.cheat)st.push({h:'Шпаргалка',html:t.cheat});
+  return st;
+}
 function rTopic(t){
   var back=tab==='ref'?"go({name:'ref'})":"go({name:'road'})";
-  var h=topbar('Тема '+t.n+'. '+esc(t.title),back);
-  h+='<div class="art">'+t.intro;
-  if(t.gloss.length)h+='<details><summary>Слова этой темы ('+t.gloss.length+')</summary>'+t.gloss.map(function(g){return '<div class="term"><b>'+esc(g.t)+'</b> — '+esc(g.d)+'</div>'}).join('')+'</details>';
-  t.blocks.forEach(function(b){h+='<h2>'+esc(b.h)+(b.draft?'<span class="draft">черновик, проверить</span>':'')+'</h2>'+b.html});
-  if(t.cheat)h+='<h2>Шпаргалка</h2>'+t.cheat;
+  var st=stepsOf(t), n=view.s||0; if(n>=st.length)n=st.length-1;
+  var p=st[n], last=n===st.length-1;
+  var h='<div class="top"><button class="back" onclick="'+back+'">← Назад</button><span class="muted small" style="margin-left:auto">Тема '+t.n+' · шаг '+(n+1)+' из '+st.length+'</span></div>';
+  h+='<div class="bar" style="margin-top:8px"><i style="width:'+Math.round((n+1)/st.length*100)+'%"></i></div>';
+  h+='<h1 style="font-size:22px">'+(n===0?esc(t.title):esc(p.h)+(p.draft?'<span class="draft">черновик, проверить</span>':''))+'</h1>';
+  h+='<div class="art">';
+  if(n===0)h+='<h2>Зачем это нужно</h2>';
+  h+=p.html;
+  if(p.words&&t.gloss.length)h+='<h2>Слова этой темы</h2>'+t.gloss.map(function(g){return '<div class="term"><b>'+esc(g.t)+'</b> — '+esc(g.d)+'</div>'}).join('');
   h+='</div>';
-  h+='<button class="btn" onclick="startTest(\''+t.id+'\')">Пройти тест (порог '+PASS+'%)</button>';
-  if(isDone(t))h+='<p class="muted small" style="text-align:center">Тема пройдена: лучший результат '+S.done[t.id].best+'%</p>';
+  if(last){
+    h+='<button class="btn" onclick="startTest(\''+t.id+'\')">Пройти тест (порог '+PASS+'%)</button>';
+    if(isDone(t))h+='<p class="muted small" style="text-align:center">Тема пройдена: лучший результат '+S.done[t.id].best+'%</p>';
+  } else h+='<button class="btn" onclick="step('+(n+1)+')">Дальше</button>';
+  if(n>0)h+='<button class="btn sec" onclick="step('+(n-1)+')">Назад</button>';
   return h;
 }
+function step(n){view={name:'topic',id:view.id,s:n};window.scrollTo(0,0);render()}
 
 /* ---------- Тест ---------- */
 var run=null;
@@ -180,41 +192,21 @@ function listHtml(){
   if(refTab==='art'){T.forEach(function(t){h+='<button class="topic" onclick="go({name:\'topic\',id:\''+t.id+'\'})"><span class="n">'+t.n+'</span><span><b>'+esc(t.title)+'</b><small>'+t.blocks.length+' блоков</small></span></button>'})}
   else if(refTab==='dict'){
     var all=[];T.forEach(function(t){t.gloss.forEach(function(g){all.push(g)})});
-    all.sort(function(a,b){return a.t.localeCompare(b.t,'ru')});
-    var seen={};all.forEach(function(g){var k=g.t.toLowerCase();if(seen[k])return;seen[k]=1;if(ql&&(g.t+g.d).toLowerCase().indexOf(ql)<0)return;h+='<div class="term"><b>'+esc(g.t)+'</b> — '+esc(g.d)+' <span class="muted small">тема '+TB[g.topic].n+'</span></div>'});
+    var cyr=function(x){return /^[А-Яа-яЁё]/.test(x)};
+    all.sort(function(a,b){var ca=cyr(a.t),cb=cyr(b.t);if(ca!==cb)return ca?-1:1;return a.t.localeCompare(b.t,'ru',{sensitivity:'base'})});
+    var seen={},cur='';
+    all.forEach(function(g){var k=g.t.toLowerCase();if(seen[k])return;seen[k]=1;if(ql&&(g.t+g.d).toLowerCase().indexOf(ql)<0)return;
+      var L=g.t.charAt(0).toUpperCase();if(L!==cur){cur=L;h+='<div class="letter">'+esc(L)+'</div>'}
+      h+='<div class="term"><b>'+esc(g.t)+'</b> — '+esc(g.d)+' <span class="muted small">тема '+TB[g.topic].n+'</span></div>'});
   } else {
-    T.forEach(function(t){t.qa.forEach(function(x,i){
+    T.forEach(function(t){var part='';t.qa.forEach(function(x){
       if(ql&&(x.q+x.a).toLowerCase().indexOf(ql)<0)return;
-      h+='<details><summary>'+esc(x.q.charAt(0).toUpperCase()+x.q.slice(1))+' <span class="muted small">тема '+t.n+'</span></summary><div style="margin-top:8px"><textarea placeholder="Твой ответ своими словами (можно продиктовать с клавиатуры)"></textarea><p class="small muted" style="margin:6px 0">Проверка нейросетью появится позже. Пока сравни со своим ответом сам.</p><div class="ans" style="margin:6px 0"><div class="ans-t">Эталон</div>'+esc(x.a)+'</div></div></details>';
-    })});
+      part+='<details><summary>'+esc(x.q.charAt(0).toUpperCase()+x.q.slice(1))+'</summary><div class="ans" style="margin:8px 0"><div class="ans-t">Ответ</div>'+esc(x.a)+'</div></details>';
+    });if(part)h+='<div class="letter">Тема '+t.n+'. '+esc(t.title)+'</div>'+part});
   }
   return h||'<p class="muted">Ничего не найдено.</p>';
 }
 
-/* ---------- Тренировка (старые 124 вопроса) ---------- */
-var tr=null;
-function rTrainList(){
-  var tot=0;D.train.forEach(function(t){tot+=t.qs.length});
-  var h='<h1>Тренировка</h1><p class="muted">Короткие вопросы без привязки к порядку тем. Всего '+tot+'.</p><button class="btn" onclick="startTrain(\'all\')">10 случайных из всех</button>';
-  D.train.forEach(function(t,i){h+='<button class="topic" onclick="startTrain(\''+t.id+'\')"><span class="n">'+(i+1)+'</span><span><b>'+esc(t.title)+'</b><small>'+t.qs.length+' вопросов</small></span></button>'});
-  return h;
-}
-function startTrain(id){
-  var qs=id==='all'?shuffle([].concat.apply([],D.train.map(function(t){return t.qs}))).slice(0,10):shuffle(D.train.filter(function(t){return t.id===id})[0].qs);
-  tr={qs:qs,i:0,right:0,pick:-1,hint:false,o:null};prepT();go({name:'tq'})
-}
-function prepT(){var q=tr.qs[tr.i];tr.o=shuffle(q.a.map(function(s,i){return {s:s,ok:i===0}}));tr.pick=-1;tr.hint=false}
-function rTQ(){
-  var q=tr.qs[tr.i];
-  var h='<div class="top"><button class="back" onclick="setTab(\'train\')">← Выйти</button><span class="muted small" style="margin-left:auto">'+(tr.i+1)+' из '+tr.qs.length+'</span></div><div class="bar" style="margin-top:8px"><i style="width:'+Math.round(tr.i/tr.qs.length*100)+'%"></i></div><h1 style="font-size:20px">'+esc(q.q)+'</h1>';
-  if(q.h&&tr.pick<0)h+=tr.hint?'<div class="card small">'+esc(q.h)+'</div>':'<button class="back" onclick="tr.hint=true;render()">Показать подсказку</button>';
-  tr.o.forEach(function(o,i){var cls='';if(tr.pick>=0){if(o.ok)cls=' ok';else if(i===tr.pick)cls=' bad'}h+='<button class="opt'+cls+'" '+(tr.pick>=0?'disabled':'onclick="tpick('+i+')"')+'>'+esc(o.s)+'</button>'});
-  if(tr.pick>=0){var g=tr.o[tr.pick].ok;h+='<div class="fb '+(g?'ok':'bad')+'"><b>'+(g?'Верно.':'Не совсем.')+'</b> '+esc(q.why||'')+'</div><button class="btn" onclick="tnext()">'+(tr.i+1<tr.qs.length?'Дальше':'Результат')+'</button>'}
-  return h;
-}
-function tpick(i){if(tr.pick>=0)return;tr.pick=i;if(tr.o[i].ok)tr.right++;render()}
-function tnext(){if(tr.i+1<tr.qs.length){tr.i++;prepT();go({name:'tq'})}else go({name:'tres'})}
-function rTRes(){return '<div style="text-align:center;padding-top:28px"><div class="big">'+tr.right+' из '+tr.qs.length+'</div><h1>Тренировка окончена</h1></div><button class="btn" onclick="setTab(\'train\')">К списку</button>'}
 render();
 </script>
 </body>
