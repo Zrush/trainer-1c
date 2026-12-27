@@ -119,6 +119,7 @@ details.tg{background:var(--s1);margin:8px 0;padding:9px 12px}
 details.tg>summary{font-weight:600;font-size:15px}
 details.tg>div{padding-top:8px;font-size:15px}
 .art .muted{color:var(--muted)}
+.pic{display:block;max-width:100%;height:auto;margin:10px auto;border-radius:10px;background:#fff}
 #pbtn{display:flex;align-items:center;gap:8px;width:100%;background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin:10px 0;font-weight:600;font-size:15px}
 #pbtn span{margin-left:auto;color:var(--acc2)}
 #pmenu{position:fixed;inset:0;z-index:60;background:rgba(5,6,20,.72);display:flex;align-items:flex-start;justify-content:center;padding:56px 12px 70px}
@@ -293,7 +294,12 @@ function listHtml(){
   return h||'<p class="muted">Ничего не найдено.</p>';
 }
 
-(function(){var VER='1798398918';
+var VER='1798401777',IMC={};
+function loadPics(){var a=document.querySelectorAll('img[data-im]:not([src])');for(var i=0;i<a.length;i++)(function(im){var k=im.getAttribute('data-im'),j=k.lastIndexOf('_'),p=k.slice(0,j),n=+k.slice(j+1);
+ if(!IMC[p])IMC[p]=fetch('im_'+p+'.json?v='+VER).then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){return[]});
+ IMC[p].then(function(arr){if(arr[n])im.src='data:image/webp;base64,'+arr[n];else im.style.display='none'})})(a[i])}
+new MutationObserver(loadPics).observe(document.documentElement,{childList:true,subtree:true});
+(function(){
 $('app').innerHTML='<p class="muted" style="padding-top:40px">Загружаю курс…</p>';
 Promise.all([1,2,3].map(function(i){return fetch('d'+i+'.json?v='+VER).then(function(r){if(!r.ok)throw 0;return r.json()})})).then(function(a){
  D={topics:[].concat(a[0],a[1],a[2])};T=D.topics;T.forEach(function(t,i){t.n=i+1;TB[t.id]=t});render()
